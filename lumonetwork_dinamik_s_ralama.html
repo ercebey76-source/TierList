@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LumoNetwork Yönetim Paneli</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { margin: 0; padding: 0; background: #090a0f; color: #e2e8f0; font-family: sans-serif; cursor: none; overflow-x: hidden; }
+        
+        #cursor-glow {
+            position: fixed; width: 50px; height: 50px; border-radius: 50%;
+            background: rgba(59, 130, 246, 0.4); 
+            box-shadow: 0 0 30px 15px rgba(59, 130, 246, 0.5);
+            pointer-events: none; z-index: 9999;
+            /* Renk döngüsü efekti */
+            animation: colorCycle 5s linear infinite;
+        }
+
+        @keyframes colorCycle {
+            0% { filter: hue-rotate(0deg); }
+            100% { filter: hue-rotate(360deg); }
+        }
+        
+        #bg-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; opacity: 0.3; }
+        .content-container { position: relative; z-index: 1; }
+        .row-gradient { background: linear-gradient(90deg, rgba(30, 41, 59, 0.8) 0%, rgba(15, 23, 42, 0.8) 100%); }
+        .bg-glass { background: rgba(17, 19, 26, 0.7); backdrop-filter: blur(10px); }
+        .tier-badge { font-size: 0.7rem; padding: 2px 8px; border-radius: 4px; font-weight: bold; margin-right: 4px; color: white; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div id="cursor-glow"></div>
+    <canvas id="bg-canvas"></canvas>
+
+    <div class="content-container max-w-6xl mx-auto">
+        <header class="mb-8">
+            <div class="flex justify-between items-center bg-glass p-4 rounded-xl border border-gray-800">
+                <h1 class="text-xl font-bold text-white tracking-widest">Lumo<span class="text-blue-500">Network</span></h1>
+                <div class="flex gap-4">
+                    <button onclick="showSection('leaderboard')" class="text-blue-400 border-b-2 border-blue-400 pb-1">SIRALAMA</button>
+                    <button onclick="showLogin()" class="hover:text-white text-gray-400">ADMİN PANELİ</button>
+                </div>
+            </div>
+        </header>
+
+        <div id="login-modal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+            <div class="bg-glass p-8 rounded-xl border border-gray-800 w-full max-w-sm">
+                <h2 class="text-xl font-bold mb-4 text-white">Yönetici Girişi</h2>
+                <input id="admin-pass" type="password" placeholder="Şifre" class="w-full bg-gray-900 border border-gray-700 p-3 rounded mb-4 text-white">
+                <div class="flex gap-2">
+                    <button onclick="checkPassword()" class="flex-1 bg-blue-600 hover:bg-blue-500 py-2 rounded font-bold">GİRİŞ YAP</button>
+                    <button onclick="hideLogin()" class="flex-1 bg-gray-700 hover:bg-gray-600 py-2 rounded font-bold">İPTAL</button>
+                </div>
+            </div>
+        </div>
+
+        <main>
+            <div id="admin-panel" class="hidden bg-glass p-6 rounded-xl border border-gray-800 mb-8">
+                <h2 class="text-xl font-bold mb-4 text-white">Oyuncu Ekle</h2>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <input id="p-name" type="text" placeholder="Oyuncu Adı" class="bg-gray-900 border border-gray-700 p-2 rounded text-sm text-white">
+                    <input id="p-score" type="number" placeholder="Puan" class="bg-gray-900 border border-gray-700 p-2 rounded text-sm text-white">
+                    <input id="p-tiers" type="text" placeholder="Tierler (Örn: HT3,LT2)" class="bg-gray-900 border border-gray-700 p-2 rounded text-sm text-white">
+                    <button onclick="addPlayer()" class="bg-blue-600 hover:bg-blue-500 py-2 rounded text-sm font-bold">EKLE</button>
+                </div>
+            </div>
+
+            <div id="leaderboard-view">
+                <div class="bg-glass rounded-xl border border-gray-800 overflow-hidden">
+                    <div class="grid grid-cols-12 px-6 py-4 text-gray-500 text-xs font-bold uppercase border-b border-gray-800">
+                        <div class="col-span-1">#</div>
+                        <div class="col-span-4">Oyuncular</div>
+                        <div class="col-span-2 text-right">Puan</div>
+                        <div class="col-span-5 text-right">Tierler</div>
+                    </div>
+                    <div id="leaderboard-body"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Smooth Mouse Follower
+        const cursor = document.getElementById('cursor-glow');
+        let mouseX = 0, mouseY = 0;
+        let cursorX = 0, cursorY = 0;
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+        });
+
+        function animateCursor() {
+            // Lerp (Linear Interpolation) ile yumuşak takip
+            cursorX += (mouseX - cursorX) * 0.15;
+            cursorY += (mouseY - cursorY) * 0.15;
+            cursor.style.left = cursorX + 'px';
+            cursor.style.top = cursorY + 'px';
+            requestAnimationFrame(animateCursor);
+        }
+        animateCursor();
+
+        // Arka plan efekti
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+        const drops = Array(Math.floor(canvas.width/20)).fill(0);
+        function draw() {
+            ctx.fillStyle = 'rgba(9, 10, 15, 0.05)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#1e3a8a'; ctx.font = '15px monospace';
+            drops.forEach((y, i) => {
+                ctx.fillText(Math.random() > 0.5 ? '1' : '0', i * 20, y);
+                drops[i] = y > canvas.height ? 0 : y + 20;
+            });
+        }
+        setInterval(draw, 50);
+
+        // Yönetim Sistemi
+        let players = [];
+        function showLogin() { document.getElementById('login-modal').classList.remove('hidden'); }
+        function hideLogin() { document.getElementById('login-modal').classList.add('hidden'); }
+        function checkPassword() {
+            if (document.getElementById('admin-pass').value === 'yetkili676731') {
+                hideLogin(); showSection('admin');
+            } else alert("Hatalı!");
+        }
+        function showSection(id) {
+            document.getElementById('admin-panel').style.display = id === 'admin' ? 'block' : 'none';
+        }
+        function addPlayer() {
+            const name = document.getElementById('p-name').value;
+            const score = parseInt(document.getElementById('p-score').value);
+            const tiers = document.getElementById('p-tiers').value.split(',');
+            if (!name || isNaN(score)) return;
+            players.push({ name, score, tiers });
+            players.sort((a, b) => b.score - a.score);
+            renderLeaderboard();
+        }
+        function renderLeaderboard() {
+            const body = document.getElementById('leaderboard-body');
+            body.innerHTML = players.map((p, i) => `
+                <div class="grid grid-cols-12 px-6 py-4 items-center border-b border-gray-800 ${i < 3 ? 'row-gradient' : ''}">
+                    <div class="col-span-1 font-bold text-yellow-500">${i+1}.</div>
+                    <div class="col-span-4 text-white">${p.name}</div>
+                    <div class="col-span-2 text-right font-bold">${p.score}</div>
+                    <div class="col-span-5 flex justify-end gap-1 flex-wrap">${p.tiers.map(t => `<span class="tier-badge bg-blue-900">${t}</span>`).join('')}</div>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
