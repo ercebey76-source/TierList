@@ -8,25 +8,29 @@
     <style>
         body { margin: 0; padding: 0; background: #090a0f; color: #e2e8f0; font-family: sans-serif; cursor: none; overflow-x: hidden; }
         
+        /* Renk Değiştiren Yumuşak İmleç */
         #cursor-glow {
-            position: fixed; width: 50px; height: 50px; border-radius: 50%;
+            position: fixed; width: 45px; height: 45px; border-radius: 50%;
             background: rgba(59, 130, 246, 0.4); 
             box-shadow: 0 0 30px 15px rgba(59, 130, 246, 0.5);
             pointer-events: none; z-index: 9999;
-            /* Renk döngüsü efekti */
-            animation: colorCycle 5s linear infinite;
+            animation: colorCycle 8s linear infinite;
         }
-
         @keyframes colorCycle {
             0% { filter: hue-rotate(0deg); }
             100% { filter: hue-rotate(360deg); }
         }
         
-        #bg-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; opacity: 0.3; }
-        .content-container { position: relative; z-index: 1; }
-        .row-gradient { background: linear-gradient(90deg, rgba(30, 41, 59, 0.8) 0%, rgba(15, 23, 42, 0.8) 100%); }
-        .bg-glass { background: rgba(17, 19, 26, 0.7); backdrop-filter: blur(10px); }
-        .tier-badge { font-size: 0.7rem; padding: 2px 8px; border-radius: 4px; font-weight: bold; margin-right: 4px; color: white; }
+        /* Dijital Arka Plan */
+        #bg-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; opacity: 0.2; }
+        
+        .bg-glass { background: rgba(17, 19, 26, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.05); }
+        .row-gradient { background: linear-gradient(90deg, rgba(30, 41, 59, 0.6) 0%, rgba(15, 23, 42, 0.6) 100%); }
+        .tier-badge { font-size: 0.7rem; padding: 2px 8px; border-radius: 4px; font-weight: bold; margin-right: 4px; color: white; background: #1e3a8a; }
+        .tester-badge { background: #7c3aed; } /* Testerlar için farklı renk */
+
+        /* Scrollbar Gizleme */
+        ::-webkit-scrollbar { width: 0px; }
     </style>
 </head>
 <body class="p-4 md:p-8">
@@ -34,121 +38,211 @@
     <div id="cursor-glow"></div>
     <canvas id="bg-canvas"></canvas>
 
-    <div class="content-container max-w-6xl mx-auto">
+    <div class="content-container max-w-6xl mx-auto relative z-10">
         <header class="mb-8">
-            <div class="flex justify-between items-center bg-glass p-4 rounded-xl border border-gray-800">
-                <h1 class="text-xl font-bold text-white tracking-widest">Lumo<span class="text-blue-500">Network</span></h1>
-                <div class="flex gap-4">
-                    <button onclick="showSection('leaderboard')" class="text-blue-400 border-b-2 border-blue-400 pb-1">SIRALAMA</button>
-                    <button onclick="showLogin()" class="hover:text-white text-gray-400">ADMİN PANELİ</button>
+            <div class="flex justify-between items-center bg-glass p-5 rounded-2xl">
+                <h1 class="text-2xl font-bold text-white tracking-tighter">LUMO<span class="text-blue-500">NETWORK</span></h1>
+                <div class="flex gap-6">
+                    <button onclick="showSection('leaderboard')" class="text-blue-400 font-medium hover:text-blue-300 transition">SIRALAMA</button>
+                    <button onclick="showLogin()" class="text-gray-400 font-medium hover:text-white transition">ADMİN PANELİ</button>
                 </div>
             </div>
         </header>
 
-        <div id="login-modal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
-            <div class="bg-glass p-8 rounded-xl border border-gray-800 w-full max-w-sm">
-                <h2 class="text-xl font-bold mb-4 text-white">Yönetici Girişi</h2>
-                <input id="admin-pass" type="password" placeholder="Şifre" class="w-full bg-gray-900 border border-gray-700 p-3 rounded mb-4 text-white">
-                <div class="flex gap-2">
-                    <button onclick="checkPassword()" class="flex-1 bg-blue-600 hover:bg-blue-500 py-2 rounded font-bold">GİRİŞ YAP</button>
-                    <button onclick="hideLogin()" class="flex-1 bg-gray-700 hover:bg-gray-600 py-2 rounded font-bold">İPTAL</button>
+        <!-- Şifre Ekranı -->
+        <div id="login-modal" class="hidden fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4">
+            <div class="bg-glass p-8 rounded-2xl w-full max-w-sm text-center">
+                <h2 class="text-2xl font-bold mb-6 text-white">Yönetici Girişi</h2>
+                <input id="admin-pass" type="password" placeholder="Şifre" class="w-full bg-gray-900 border border-gray-700 p-3 rounded-xl mb-4 text-white focus:border-blue-500 outline-none">
+                <p id="auth-error" class="text-red-500 text-sm mb-4 hidden">Şifre Hatalı!</p>
+                <div class="flex gap-3">
+                    <button onclick="checkPassword()" class="flex-1 bg-blue-600 hover:bg-blue-500 py-3 rounded-xl font-bold transition">GİRİŞ</button>
+                    <button onclick="hideLogin()" class="flex-1 bg-gray-800 hover:bg-gray-700 py-3 rounded-xl font-bold transition">İPTAL</button>
                 </div>
             </div>
         </div>
 
         <main>
-            <div id="admin-panel" class="hidden bg-glass p-6 rounded-xl border border-gray-800 mb-8">
-                <h2 class="text-xl font-bold mb-4 text-white">Oyuncu Ekle</h2>
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <input id="p-name" type="text" placeholder="Oyuncu Adı" class="bg-gray-900 border border-gray-700 p-2 rounded text-sm text-white">
-                    <input id="p-score" type="number" placeholder="Puan" class="bg-gray-900 border border-gray-700 p-2 rounded text-sm text-white">
-                    <input id="p-tiers" type="text" placeholder="Tierler (Örn: HT3,LT2)" class="bg-gray-900 border border-gray-700 p-2 rounded text-sm text-white">
-                    <button onclick="addPlayer()" class="bg-blue-600 hover:bg-blue-500 py-2 rounded text-sm font-bold">EKLE</button>
+            <!-- Admin Paneli -->
+            <div id="admin-panel" class="hidden space-y-6 mb-10">
+                <div class="bg-glass p-6 rounded-2xl border-l-4 border-blue-500">
+                    <h2 class="text-xl font-bold mb-4 flex items-center gap-2">👤 Oyuncu / Tester Ekle</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                        <input id="p-name" type="text" placeholder="İsim" class="bg-gray-900 border border-gray-700 p-3 rounded-xl text-white outline-none">
+                        <input id="p-score" type="number" placeholder="Puan" class="bg-gray-900 border border-gray-700 p-3 rounded-xl text-white outline-none">
+                        <input id="p-tiers" type="text" placeholder="Tierler (vürgülle)" class="bg-gray-900 border border-gray-700 p-3 rounded-xl text-white outline-none">
+                        <select id="p-type" class="bg-gray-900 border border-gray-700 p-3 rounded-xl text-white outline-none">
+                            <option value="player">Oyuncu</option>
+                            <option value="tester">Tester</option>
+                        </select>
+                        <button onclick="addData()" class="bg-blue-600 hover:bg-blue-500 py-3 rounded-xl font-bold transition">EKLE</button>
+                    </div>
                 </div>
             </div>
 
-            <div id="leaderboard-view">
-                <div class="bg-glass rounded-xl border border-gray-800 overflow-hidden">
-                    <div class="grid grid-cols-12 px-6 py-4 text-gray-500 text-xs font-bold uppercase border-b border-gray-800">
-                        <div class="col-span-1">#</div>
-                        <div class="col-span-4">Oyuncular</div>
-                        <div class="col-span-2 text-right">Puan</div>
-                        <div class="col-span-5 text-right">Tierler</div>
+            <!-- Listeler -->
+            <div id="leaderboard-view" class="space-y-10">
+                
+                <!-- Genel Sıralama -->
+                <section>
+                    <h2 class="text-blue-500 font-bold mb-4 tracking-widest uppercase text-sm">Genel Sıralama</h2>
+                    <div class="bg-glass rounded-2xl overflow-hidden shadow-2xl">
+                        <div class="grid grid-cols-12 px-6 py-4 text-gray-500 text-xs font-bold uppercase bg-white/5">
+                            <div class="col-span-1">#</div>
+                            <div class="col-span-5">Oyuncu</div>
+                            <div class="col-span-2 text-right">Puan</div>
+                            <div class="col-span-4 text-right">Tierler</div>
+                        </div>
+                        <div id="player-list"></div>
                     </div>
-                    <div id="leaderboard-body"></div>
-                </div>
+                </section>
+
+                <!-- Tester Sıralama -->
+                <section>
+                    <h2 class="text-purple-500 font-bold mb-4 tracking-widest uppercase text-sm">Testerlar</h2>
+                    <div class="bg-glass rounded-2xl overflow-hidden shadow-2xl">
+                        <div class="grid grid-cols-12 px-6 py-4 text-gray-500 text-xs font-bold uppercase bg-white/5">
+                            <div class="col-span-1">#</div>
+                            <div class="col-span-5">Tester</div>
+                            <div class="col-span-2 text-right">Puan</div>
+                            <div class="col-span-4 text-right">Yetki / Tier</div>
+                        </div>
+                        <div id="tester-list"></div>
+                    </div>
+                </section>
+
             </div>
         </main>
     </div>
 
     <script>
-        // Smooth Mouse Follower
+        // Verileri Yükle
+        let players = JSON.parse(localStorage.getItem('lumo_players')) || [];
+        let testers = JSON.parse(localStorage.getItem('lumo_testers')) || [];
+
+        // Mouse Takip
         const cursor = document.getElementById('cursor-glow');
-        let mouseX = 0, mouseY = 0;
-        let cursorX = 0, cursorY = 0;
-
-        document.addEventListener('mousemove', (e) => {
-            mouseX = e.clientX;
-            mouseY = e.clientY;
-        });
-
-        function animateCursor() {
-            // Lerp (Linear Interpolation) ile yumuşak takip
-            cursorX += (mouseX - cursorX) * 0.15;
-            cursorY += (mouseY - cursorY) * 0.15;
-            cursor.style.left = cursorX + 'px';
-            cursor.style.top = cursorY + 'px';
-            requestAnimationFrame(animateCursor);
+        let mX = 0, mY = 0, cX = 0, cY = 0;
+        document.addEventListener('mousemove', (e) => { mX = e.clientX; mY = e.clientY; });
+        function moveCursor() {
+            cX += (mX - cX) * 0.12; cY += (mY - cY) * 0.12;
+            cursor.style.left = cX + 'px'; cursor.style.top = cY + 'px';
+            requestAnimationFrame(moveCursor);
         }
-        animateCursor();
+        moveCursor();
 
-        // Arka plan efekti
+        // Matrix Arka Plan
         const canvas = document.getElementById('bg-canvas');
         const ctx = canvas.getContext('2d');
         canvas.width = window.innerWidth; canvas.height = window.innerHeight;
-        const drops = Array(Math.floor(canvas.width/20)).fill(0);
-        function draw() {
-            ctx.fillStyle = 'rgba(9, 10, 15, 0.05)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = '#1e3a8a'; ctx.font = '15px monospace';
-            drops.forEach((y, i) => {
+        const columns = Array(Math.floor(canvas.width / 20)).fill(0);
+        function matrix() {
+            ctx.fillStyle = 'rgba(9, 10, 15, 0.1)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#1d4ed8'; ctx.font = '15px monospace';
+            columns.forEach((y, i) => {
                 ctx.fillText(Math.random() > 0.5 ? '1' : '0', i * 20, y);
-                drops[i] = y > canvas.height ? 0 : y + 20;
+                columns[i] = y > canvas.height ? 0 : y + 20;
             });
         }
-        setInterval(draw, 50);
+        setInterval(matrix, 50);
 
-        // Yönetim Sistemi
-        let players = [];
+        // Yönetim Fonksiyonları
         function showLogin() { document.getElementById('login-modal').classList.remove('hidden'); }
         function hideLogin() { document.getElementById('login-modal').classList.add('hidden'); }
+        
         function checkPassword() {
-            if (document.getElementById('admin-pass').value === 'yetkili676731') {
-                hideLogin(); showSection('admin');
-            } else alert("Hatalı!");
+            if(document.getElementById('admin-pass').value === 'yetkili676731') {
+                hideLogin();
+                document.getElementById('admin-panel').classList.remove('hidden');
+                renderLists();
+            } else {
+                document.getElementById('auth-error').classList.remove('hidden');
+            }
         }
-        function showSection(id) {
-            document.getElementById('admin-panel').style.display = id === 'admin' ? 'block' : 'none';
+
+        function showSection(sec) {
+            if(sec === 'leaderboard') document.getElementById('admin-panel').classList.add('hidden');
         }
-        function addPlayer() {
+
+        function addData() {
             const name = document.getElementById('p-name').value;
             const score = parseInt(document.getElementById('p-score').value);
-            const tiers = document.getElementById('p-tiers').value.split(',');
-            if (!name || isNaN(score)) return;
-            players.push({ name, score, tiers });
-            players.sort((a, b) => b.score - a.score);
-            renderLeaderboard();
+            const tiers = document.getElementById('p-tiers').value.split(',').map(t => t.trim());
+            const type = document.getElementById('p-type').value;
+
+            if(!name || isNaN(score)) return;
+
+            const newItem = { id: Date.now(), name, score, tiers };
+
+            if(type === 'player') {
+                players.push(newItem);
+                players.sort((a, b) => b.score - a.score);
+                localStorage.setItem('lumo_players', JSON.stringify(players));
+            } else {
+                testers.push(newItem);
+                testers.sort((a, b) => b.score - a.score);
+                localStorage.setItem('lumo_testers', JSON.stringify(testers));
+            }
+
+            // Temizle
+            document.getElementById('p-name').value = '';
+            document.getElementById('p-score').value = '';
+            document.getElementById('p-tiers').value = '';
+            
+            renderLists();
         }
-        function renderLeaderboard() {
-            const body = document.getElementById('leaderboard-body');
-            body.innerHTML = players.map((p, i) => `
-                <div class="grid grid-cols-12 px-6 py-4 items-center border-b border-gray-800 ${i < 3 ? 'row-gradient' : ''}">
+
+        function deleteItem(id, type) {
+            if(type === 'player') {
+                players = players.filter(p => p.id !== id);
+                localStorage.setItem('lumo_players', JSON.stringify(players));
+            } else {
+                testers = testers.filter(t => t.id !== id);
+                localStorage.setItem('lumo_testers', JSON.stringify(testers));
+            }
+            renderLists();
+        }
+
+        function renderLists() {
+            const isAdmin = !document.getElementById('admin-panel').classList.contains('hidden');
+            
+            // Oyuncuları Render Et
+            const pList = document.getElementById('player-list');
+            pList.innerHTML = players.map((p, i) => `
+                <div class="grid grid-cols-12 px-6 py-5 items-center border-b border-white/5 hover:bg-white/5 transition ${i < 3 ? 'row-gradient' : ''}">
                     <div class="col-span-1 font-bold text-yellow-500">${i+1}.</div>
-                    <div class="col-span-4 text-white">${p.name}</div>
-                    <div class="col-span-2 text-right font-bold">${p.score}</div>
-                    <div class="col-span-5 flex justify-end gap-1 flex-wrap">${p.tiers.map(t => `<span class="tier-badge bg-blue-900">${t}</span>`).join('')}</div>
+                    <div class="col-span-5 font-bold text-white flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center text-xs">👤</div>
+                        ${p.name}
+                        ${isAdmin ? `<button onclick="deleteItem(${p.id}, 'player')" class="text-[10px] text-red-500 ml-2 hover:underline">[SİL]</button>` : ''}
+                    </div>
+                    <div class="col-span-2 text-right font-mono font-bold text-blue-400">${p.score}</div>
+                    <div class="col-span-4 flex justify-end gap-1 flex-wrap">
+                        ${p.tiers.map(t => `<span class="tier-badge">${t}</span>`).join('')}
+                    </div>
+                </div>
+            `).join('');
+
+            // Testerları Render Et
+            const tList = document.getElementById('tester-list');
+            tList.innerHTML = testers.map((t, i) => `
+                <div class="grid grid-cols-12 px-6 py-5 items-center border-b border-white/5 hover:bg-white/5 transition">
+                    <div class="col-span-1 font-bold text-purple-400">${i+1}.</div>
+                    <div class="col-span-5 font-bold text-white flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 flex items-center justify-center text-xs">🧪</div>
+                        ${t.name}
+                        ${isAdmin ? `<button onclick="deleteItem(${t.id}, 'tester')" class="text-[10px] text-red-500 ml-2 hover:underline">[SİL]</button>` : ''}
+                    </div>
+                    <div class="col-span-2 text-right font-mono font-bold text-purple-400">${t.score}</div>
+                    <div class="col-span-4 flex justify-end gap-1 flex-wrap">
+                        ${t.tiers.map(tr => `<span class="tier-badge tester-badge">${tr}</span>`).join('')}
+                    </div>
                 </div>
             `).join('');
         }
+
+        // Başlangıçta Render Et
+        renderLists();
     </script>
 </body>
 </html>
