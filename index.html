@@ -27,9 +27,8 @@
         .bg-glass { background: rgba(17, 19, 26, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.05); }
         .row-gradient { background: linear-gradient(90deg, rgba(30, 41, 59, 0.6) 0%, rgba(15, 23, 42, 0.6) 100%); }
         .tier-badge { font-size: 0.7rem; padding: 2px 8px; border-radius: 4px; font-weight: bold; margin-right: 4px; color: white; background: #1e3a8a; }
-        .tester-badge { background: #7c3aed; } /* Testerlar için farklı renk */
+        .tester-badge { background: #7c3aed; }
 
-        /* Scrollbar Gizleme */
         ::-webkit-scrollbar { width: 0px; }
     </style>
 </head>
@@ -49,7 +48,6 @@
             </div>
         </header>
 
-        <!-- Şifre Ekranı -->
         <div id="login-modal" class="hidden fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4">
             <div class="bg-glass p-8 rounded-2xl w-full max-w-sm text-center">
                 <h2 class="text-2xl font-bold mb-6 text-white">Yönetici Girişi</h2>
@@ -63,7 +61,6 @@
         </div>
 
         <main>
-            <!-- Admin Paneli -->
             <div id="admin-panel" class="hidden space-y-6 mb-10">
                 <div class="bg-glass p-6 rounded-2xl border-l-4 border-blue-500">
                     <h2 class="text-xl font-bold mb-4 flex items-center gap-2">👤 Oyuncu / Tester Ekle</h2>
@@ -80,10 +77,7 @@
                 </div>
             </div>
 
-            <!-- Listeler -->
             <div id="leaderboard-view" class="space-y-10">
-                
-                <!-- Genel Sıralama -->
                 <section>
                     <h2 class="text-blue-500 font-bold mb-4 tracking-widest uppercase text-sm">Genel Sıralama</h2>
                     <div class="bg-glass rounded-2xl overflow-hidden shadow-2xl">
@@ -97,7 +91,6 @@
                     </div>
                 </section>
 
-                <!-- Tester Sıralama -->
                 <section>
                     <h2 class="text-purple-500 font-bold mb-4 tracking-widest uppercase text-sm">Testerlar</h2>
                     <div class="bg-glass rounded-2xl overflow-hidden shadow-2xl">
@@ -110,16 +103,11 @@
                         <div id="tester-list"></div>
                     </div>
                 </section>
-
             </div>
         </main>
     </div>
 
     <script>
-        // Verileri Yükle
-        let players = JSON.parse(localStorage.getItem('lumo_players')) || [];
-        let testers = JSON.parse(localStorage.getItem('lumo_testers')) || [];
-
         // Mouse Takip
         const cursor = document.getElementById('cursor-glow');
         let mX = 0, mY = 0, cX = 0, cY = 0;
@@ -146,45 +134,25 @@
         }
         setInterval(matrix, 50);
 
-        // Yönetim Fonksiyonları
-        function showLogin() { document.getElementById('login-modal').classList.remove('hidden'); }
-        function hideLogin() { document.getElementById('login-modal').classList.add('hidden'); }
-        
-        function checkPassword() {
-            if(document.getElementById('admin-pass').value === 'yetkili676731') {
-                hideLogin();
-                document.getElementById('admin-panel').classList.remove('hidden');
-                renderLists();
-            } else {
-                document.getElementById('auth-error').classList.remove('hidden');
-            }
-        }
-
-        function showSection(sec) {
-            if(sec === 'leaderboard') document.getElementById('admin-panel').classList.add('hidden');
-        }
-
+        // Veri Yönetimi
         function addData() {
             const name = document.getElementById('p-name').value;
             const score = parseInt(document.getElementById('p-score').value);
-            const tiers = document.getElementById('p-tiers').value.split(',').map(t => t.trim());
+            const tiersInput = document.getElementById('p-tiers').value;
+            const tiers = tiersInput ? tiersInput.split(',').map(t => t.trim()) : [];
             const type = document.getElementById('p-type').value;
 
             if(!name || isNaN(score)) return;
 
             const newItem = { id: Date.now(), name, score, tiers };
+            
+            // Veriyi Al, Push Et, Kaydet
+            let storageKey = type === 'player' ? 'lumo_players' : 'lumo_testers';
+            let list = JSON.parse(localStorage.getItem(storageKey) || '[]');
+            list.push(newItem);
+            list.sort((a, b) => b.score - a.score);
+            localStorage.setItem(storageKey, JSON.stringify(list));
 
-            if(type === 'player') {
-                players.push(newItem);
-                players.sort((a, b) => b.score - a.score);
-                localStorage.setItem('lumo_players', JSON.stringify(players));
-            } else {
-                testers.push(newItem);
-                testers.sort((a, b) => b.score - a.score);
-                localStorage.setItem('lumo_testers', JSON.stringify(testers));
-            }
-
-            // Temizle
             document.getElementById('p-name').value = '';
             document.getElementById('p-score').value = '';
             document.getElementById('p-tiers').value = '';
@@ -193,20 +161,18 @@
         }
 
         function deleteItem(id, type) {
-            if(type === 'player') {
-                players = players.filter(p => p.id !== id);
-                localStorage.setItem('lumo_players', JSON.stringify(players));
-            } else {
-                testers = testers.filter(t => t.id !== id);
-                localStorage.setItem('lumo_testers', JSON.stringify(testers));
-            }
+            let storageKey = type === 'player' ? 'lumo_players' : 'lumo_testers';
+            let list = JSON.parse(localStorage.getItem(storageKey) || '[]');
+            list = list.filter(item => item.id !== id);
+            localStorage.setItem(storageKey, JSON.stringify(list));
             renderLists();
         }
 
         function renderLists() {
             const isAdmin = !document.getElementById('admin-panel').classList.contains('hidden');
             
-            // Oyuncuları Render Et
+            // Oyuncuları Yükle ve Render Et
+            const players = JSON.parse(localStorage.getItem('lumo_players') || '[]');
             const pList = document.getElementById('player-list');
             pList.innerHTML = players.map((p, i) => `
                 <div class="grid grid-cols-12 px-6 py-5 items-center border-b border-white/5 hover:bg-white/5 transition ${i < 3 ? 'row-gradient' : ''}">
@@ -223,7 +189,8 @@
                 </div>
             `).join('');
 
-            // Testerları Render Et
+            // Testerları Yükle ve Render Et
+            const testers = JSON.parse(localStorage.getItem('lumo_testers') || '[]');
             const tList = document.getElementById('tester-list');
             tList.innerHTML = testers.map((t, i) => `
                 <div class="grid grid-cols-12 px-6 py-5 items-center border-b border-white/5 hover:bg-white/5 transition">
@@ -241,7 +208,21 @@
             `).join('');
         }
 
-        // Başlangıçta Render Et
+        // Giriş ve Panel Fonksiyonları
+        function showLogin() { document.getElementById('login-modal').classList.remove('hidden'); }
+        function hideLogin() { document.getElementById('login-modal').classList.add('hidden'); }
+        function checkPassword() {
+            if(document.getElementById('admin-pass').value === 'yetkili676731') {
+                hideLogin();
+                document.getElementById('admin-panel').classList.remove('hidden');
+                renderLists();
+            } else {
+                document.getElementById('auth-error').classList.remove('hidden');
+            }
+        }
+        function showSection(sec) { if(sec === 'leaderboard') document.getElementById('admin-panel').classList.add('hidden'); renderLists(); }
+
+        // İlk Çalıştırma
         renderLists();
     </script>
 </body>
