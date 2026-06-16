@@ -36,16 +36,27 @@
     </div>
 
     <script>
-        // Yönetici paneli silindiği için ekmekreiz adlı oyuncuyu kalıcı başlangıç verisi olarak atıyoruz
+        // Veritabanını çekiyoruz
         let players = JSON.parse(localStorage.getItem('lumo_players_db')) || [];
 
-        // Eğer listede ekmekreiz yoksa, yeni listeye 3 puan ve LT5 tieriyle ekliyoruz
+        // Eski hatalı yazılan ismi (lumorarrı) temizliyoruz
+        players = players.filter(p => p.name.toLowerCase() !== 'lumorarrı');
+
+        // Eğer listede ekmekreiz yoksa, 3 puan ve LT5 tieriyle ekliyoruz
         const hasEkmekreiz = players.some(p => p.name.toLowerCase() === 'ekmekreiz');
         if (!hasEkmekreiz) {
             players.push({ name: "ekmekreiz", points: 3, tiers: ["LT5"] });
-            players.sort((a, b) => b.points - a.points);
-            localStorage.setItem('lumo_players_db', JSON.stringify(players));
         }
+
+        // Eğer listede yeni doğru isimle Lumorarr yoksa, 6 puan ve LT4 tieriyle ekliyoruz
+        const hasLumorarri = players.some(p => p.name.toLowerCase() === 'lumorarr');
+        if (!hasLumorarri) {
+            players.push({ name: "Lumorarr", points: 6, tiers: ["LT4"] });
+        }
+
+        // Listeyi puana göre yeniden sırala ve kaydet
+        players.sort((a, b) => b.points - a.points);
+        localStorage.setItem('lumo_players_db', JSON.stringify(players));
 
         function renderTable() {
             const container = document.getElementById('player-rows');
